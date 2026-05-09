@@ -1,0 +1,44 @@
+{
+  "alsancak": {
+    "district": "Konak",
+    "hazardScore": 78,
+    "damageHistoryScore": 72,
+    "populationDensityScore": 85,
+    "buildingDensityScore": 80
+  },
+  "bornova": {
+    "district": "Bornova",
+    "hazardScore": 70,
+    "damageHistoryScore": 60,
+    "populationDensityScore": 75,
+    "buildingDensityScore": 70
+  },
+  "bostanli": {
+    "district": "Karşıyaka",
+    "hazardScore": 82,
+    "damageHistoryScore": 76,
+    "populationDensityScore": 80,
+    "buildingDensityScore": 78
+  },
+  "karsiyaka": {
+    "district": "Karşıyaka",
+    "hazardScore": 80,
+    "damageHistoryScore": 74,
+    "populationDensityScore": 79,
+    "buildingDensityScore": 76
+  },
+  "buca": {
+    "district": "Buca",
+    "hazardScore": 68,
+    "damageHistoryScore": 55,
+    "populationDensityScore": 72,
+    "buildingDensityScore": 71
+  },
+  "cigli": {
+    "district": "Çiğli",
+    "hazardScore": 73,
+    "damageHistoryScore": 65,
+    "populationDensityScore": 68,
+    "buildingDensityScore": 66
+  }
+}

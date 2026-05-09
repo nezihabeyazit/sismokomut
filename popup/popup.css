@@ -1,11 +1,180 @@
-body {
-    background-color: #222;
-    color: #eee;
-
-    width: 16rem;
-    height: 4rem;
+* {
+  box-sizing: border-box;
 }
 
-.special-text {
-    color: red;
+body {
+  width: 340px;
+  margin: 0;
+  padding: 0;
+  font-family: Arial, sans-serif;
+  background: #f9fafb;
+  color: #111827;
+}
+
+.container {
+  padding: 16px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.logo {
+  background: #ef4444;
+  color: white;
+  font-weight: 800;
+  padding: 8px 12px;
+  border-radius: 14px;
+  border: 2px solid #111827;
+}
+
+.status {
+  font-size: 12px;
+  background: #fee2e2;
+  color: #991b1b;
+  padding: 4px 8px;
+  border-radius: 999px;
+}
+
+.subtitle {
+  margin: 14px 0;
+  color: #4b5563;
+  font-size: 14px;
+}
+
+button {
+  width: 100%;
+  border: none;
+  background: #ef4444;
+  color: white;
+  padding: 12px;
+  border-radius: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #dc2626;
+}
+
+.secondary {
+  background: #111827;
+  margin-top: 14px;
+}
+
+.secondary:hover {
+  background: #000000;
+}
+
+.hidden {
+  display: none;
+}
+
+.result {
+  margin-top: 16px;
+}
+
+.score-circle {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  border: 8px solid #ef4444;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 12px;
+  background: #fff;
+}
+
+.score-circle span {
+  font-size: 28px;
+  font-weight: 800;
+}
+
+.risk-info {
+  text-align: center;
+}
+
+.risk-info h2 {
+  margin: 4px 0;
+  color: #ef4444;
+}
+
+.risk-info p {
+  color: #6b7280;
+  font-size: 13px;
+}
+
+.details {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 14px 0;
+}
+
+.details div {
+  background: white;
+  padding: 10px;
+  border-radius: 12px;
+  text-align: center;
+  border: 1px solid #e5e7eb;
+}
+
+.details span {
+  display: block;
+  font-size: 11px;
+  color: #6b7280;
+}
+
+.details strong {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+}
+
+.factors {
+  background: white;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid #e5e7eb;
+}
+
+.factors h3 {
+  margin: 0 0 10px;
+  font-size: 14px;
+}
+
+.factor {
+  margin-bottom: 10px;
+}
+
+.factor span {
+  font-size: 12px;
+  color: #374151;
+}
+
+.bar {
+  width: 100%;
+  height: 8px;
+  background: #e5e7eb;
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 4px;
+}
+
+.bar div {
+  height: 100%;
+  width: 0%;
+  background: #ef4444;
+}
+
+.error {
+  margin-top: 12px;
+  padding: 10px;
+  background: #fee2e2;
+  color: #991b1b;
+  border-radius: 10px;
+  font-size: 13px;
 }

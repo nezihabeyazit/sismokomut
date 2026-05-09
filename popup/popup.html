@@ -1,11 +1,90 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="tr">
 <head>
-    <meta charset="UTF-8">
-    <link rel="stylesheet" href="popup.css">
-    <title>Chrome Addon v3: popup</title>
+  <meta charset="UTF-8" />
+  <title>SismoKonut</title>
+  <link rel="stylesheet" href="popup.css" />
 </head>
 <body>
-    This is the <span class="special-text">HTML</span> body of the addon.
+  <div class="container">
+    <div class="header">
+      <div class="logo">SismoKonut</div>
+      <span class="status">Beta</span>
+    </div>
+
+    <p class="subtitle">
+      Emlak ilanı için deprem risk analizi
+    </p>
+
+    <button id="analyzeBtn">
+      İlanı Analiz Et
+    </button>
+
+    <div id="result" class="result hidden">
+      <div class="score-circle">
+        <span id="riskScore">-</span>
+      </div>
+
+      <div class="risk-info">
+        <h2 id="riskLevel">-</h2>
+        <p id="riskDescription">Analiz bekleniyor.</p>
+      </div>
+
+      <div class="details">
+        <div>
+          <span>Mahalle</span>
+          <strong id="neighborhood">-</strong>
+        </div>
+        <div>
+          <span>Bina Yaşı</span>
+          <strong id="buildingAge">-</strong>
+        </div>
+        <div>
+          <span>Kat Sayısı</span>
+          <strong id="floorCount">-</strong>
+        </div>
+      </div>
+
+      <div class="factors">
+        <h3>Risk Faktörleri</h3>
+
+        <div class="factor">
+          <span>AFAD Tehlike</span>
+          <div class="bar">
+            <div id="hazardBar"></div>
+          </div>
+        </div>
+
+        <div class="factor">
+          <span>Hasar Geçmişi</span>
+          <div class="bar">
+            <div id="damageBar"></div>
+          </div>
+        </div>
+
+        <div class="factor">
+          <span>Bina Yaşı</span>
+          <div class="bar">
+            <div id="ageBar"></div>
+          </div>
+        </div>
+
+        <div class="factor">
+          <span>Kat Sayısı</span>
+          <div class="bar">
+            <div id="floorBar"></div>
+          </div>
+        </div>
+      </div>
+
+      <button id="showOnPageBtn" class="secondary">
+        Sayfada Göster
+      </button>
+    </div>
+
+    <div id="errorBox" class="error hidden"></div>
+  </div>
+
+  <script src="popup.js"></script>
 </body>
 </html>
