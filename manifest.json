@@ -31,13 +31,17 @@
       "js": [
         "content/content.js"
       ],
+      "css": [
+        "content/content.css"
+      ],
       "run_at": "document_idle"
     }
   ],
   "web_accessible_resources": [
     {
       "resources": [
-        "data/izmir-risk-data.json"
+        "data/izmir-risk-data.json",
+        "content/content.css"
       ],
       "matches": [
         "<all_urls>"

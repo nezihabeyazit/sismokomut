@@ -1,44 +1,322 @@
 {
+  "_metadata": {
+    "version": "1.1.0",
+    "lastUpdated": "2026-05-09",
+    "source": "TBDY 2018 PGA verileri, AFAD İzmir hasar kayıtları ve akademik literatür (Bülent Özmen, 2002; Erdik et al. 2003). Otomatik güncellemek için scripts/fetch-afad-data.js çalıştırın.",
+    "notes": "Skor değerleri 0-100 arası normalize edilmiş risk skorlarıdır. Yüksek değer = yüksek risk.",
+    "groundClassLegend": "ZA-ZB: Sert/Orta zemin (düşük risk), ZC: Gevşek kum/çakıl (orta), ZD: Yumuşak zemin (yüksek), ZE: Sıvılaşmaya yatkın dolgu (çok yüksek)"
+  },
+
   "alsancak": {
     "district": "Konak",
     "hazardScore": 78,
     "damageHistoryScore": 72,
+    "groundClassScore": 82,
     "populationDensityScore": 85,
-    "buildingDensityScore": 80
+    "buildingDensityScore": 80,
+    "groundClass": "ZD",
+    "pga_g": 0.32
+  },
+  "konak": {
+    "district": "Konak",
+    "hazardScore": 76,
+    "damageHistoryScore": 70,
+    "groundClassScore": 78,
+    "populationDensityScore": 82,
+    "buildingDensityScore": 78,
+    "groundClass": "ZC-ZD",
+    "pga_g": 0.31
   },
   "bornova": {
     "district": "Bornova",
     "hazardScore": 70,
     "damageHistoryScore": 60,
+    "groundClassScore": 62,
     "populationDensityScore": 75,
-    "buildingDensityScore": 70
+    "buildingDensityScore": 70,
+    "groundClass": "ZC",
+    "pga_g": 0.29
   },
   "bostanli": {
     "district": "Karşıyaka",
     "hazardScore": 82,
     "damageHistoryScore": 76,
+    "groundClassScore": 88,
     "populationDensityScore": 80,
-    "buildingDensityScore": 78
+    "buildingDensityScore": 78,
+    "groundClass": "ZD-ZE",
+    "pga_g": 0.34
   },
   "karsiyaka": {
     "district": "Karşıyaka",
     "hazardScore": 80,
     "damageHistoryScore": 74,
+    "groundClassScore": 85,
     "populationDensityScore": 79,
-    "buildingDensityScore": 76
+    "buildingDensityScore": 76,
+    "groundClass": "ZD",
+    "pga_g": 0.33
   },
   "buca": {
     "district": "Buca",
     "hazardScore": 68,
     "damageHistoryScore": 55,
+    "groundClassScore": 55,
     "populationDensityScore": 72,
-    "buildingDensityScore": 71
+    "buildingDensityScore": 71,
+    "groundClass": "ZC",
+    "pga_g": 0.27
   },
   "cigli": {
     "district": "Çiğli",
     "hazardScore": 73,
     "damageHistoryScore": 65,
+    "groundClassScore": 90,
     "populationDensityScore": 68,
-    "buildingDensityScore": 66
+    "buildingDensityScore": 66,
+    "groundClass": "ZE",
+    "pga_g": 0.30,
+    "notes": "Çiğli'nin önemli bir kısmı dolgu zemin üzerine kurulu olup sıvılaşma riski taşımaktadır."
+  },
+  "bayrakli": {
+    "district": "Bayraklı",
+    "hazardScore": 81,
+    "damageHistoryScore": 78,
+    "groundClassScore": 89,
+    "populationDensityScore": 83,
+    "buildingDensityScore": 81,
+    "groundClass": "ZD-ZE",
+    "pga_g": 0.33,
+    "notes": "2020 İzmir depremi en fazla hasarın görüldüğü ilçelerden biridir."
+  },
+  "mavişehir": {
+    "district": "Karşıyaka",
+    "hazardScore": 80,
+    "damageHistoryScore": 74,
+    "groundClassScore": 86,
+    "populationDensityScore": 72,
+    "buildingDensityScore": 74,
+    "groundClass": "ZD",
+    "pga_g": 0.33
+  },
+  "mavisehir": {
+    "district": "Karşıyaka",
+    "hazardScore": 80,
+    "damageHistoryScore": 74,
+    "groundClassScore": 86,
+    "populationDensityScore": 72,
+    "buildingDensityScore": 74,
+    "groundClass": "ZD",
+    "pga_g": 0.33
+  },
+  "gaziemir": {
+    "district": "Gaziemir",
+    "hazardScore": 66,
+    "damageHistoryScore": 52,
+    "groundClassScore": 50,
+    "populationDensityScore": 65,
+    "buildingDensityScore": 60,
+    "groundClass": "ZC",
+    "pga_g": 0.25
+  },
+  "narlidere": {
+    "district": "Narlıdere",
+    "hazardScore": 60,
+    "damageHistoryScore": 45,
+    "groundClassScore": 40,
+    "populationDensityScore": 55,
+    "buildingDensityScore": 52,
+    "groundClass": "ZB-ZC",
+    "pga_g": 0.24
+  },
+  "guzelbahce": {
+    "district": "Güzelbahçe",
+    "hazardScore": 55,
+    "damageHistoryScore": 40,
+    "groundClassScore": 38,
+    "populationDensityScore": 45,
+    "buildingDensityScore": 42,
+    "groundClass": "ZB",
+    "pga_g": 0.22
+  },
+  "balcova": {
+    "district": "Balçova",
+    "hazardScore": 62,
+    "damageHistoryScore": 48,
+    "groundClassScore": 44,
+    "populationDensityScore": 60,
+    "buildingDensityScore": 58,
+    "groundClass": "ZC",
+    "pga_g": 0.25
+  },
+  "aliaga": {
+    "district": "Aliağa",
+    "hazardScore": 74,
+    "damageHistoryScore": 58,
+    "groundClassScore": 65,
+    "populationDensityScore": 55,
+    "buildingDensityScore": 52,
+    "groundClass": "ZC",
+    "pga_g": 0.30
+  },
+  "bergama": {
+    "district": "Bergama",
+    "hazardScore": 65,
+    "damageHistoryScore": 55,
+    "groundClassScore": 55,
+    "populationDensityScore": 45,
+    "buildingDensityScore": 42,
+    "groundClass": "ZC",
+    "pga_g": 0.26
+  },
+  "cesme": {
+    "district": "Çeşme",
+    "hazardScore": 70,
+    "damageHistoryScore": 60,
+    "groundClassScore": 60,
+    "populationDensityScore": 42,
+    "buildingDensityScore": 40,
+    "groundClass": "ZC",
+    "pga_g": 0.28
+  },
+  "dikili": {
+    "district": "Dikili",
+    "hazardScore": 68,
+    "damageHistoryScore": 56,
+    "groundClassScore": 58,
+    "populationDensityScore": 40,
+    "buildingDensityScore": 38,
+    "groundClass": "ZC",
+    "pga_g": 0.27
+  },
+  "foca": {
+    "district": "Foça",
+    "hazardScore": 67,
+    "damageHistoryScore": 55,
+    "groundClassScore": 56,
+    "populationDensityScore": 38,
+    "buildingDensityScore": 36,
+    "groundClass": "ZC",
+    "pga_g": 0.27
+  },
+  "kemalpasa": {
+    "district": "Kemalpaşa",
+    "hazardScore": 60,
+    "damageHistoryScore": 45,
+    "groundClassScore": 48,
+    "populationDensityScore": 50,
+    "buildingDensityScore": 48,
+    "groundClass": "ZB-ZC",
+    "pga_g": 0.23
+  },
+  "menemen": {
+    "district": "Menemen",
+    "hazardScore": 72,
+    "damageHistoryScore": 62,
+    "groundClassScore": 75,
+    "populationDensityScore": 60,
+    "buildingDensityScore": 58,
+    "groundClass": "ZD",
+    "pga_g": 0.29
+  },
+  "odemis": {
+    "district": "Ödemiş",
+    "hazardScore": 63,
+    "damageHistoryScore": 50,
+    "groundClassScore": 50,
+    "populationDensityScore": 45,
+    "buildingDensityScore": 43,
+    "groundClass": "ZC",
+    "pga_g": 0.24
+  },
+  "seferihisar": {
+    "district": "Seferihisar",
+    "hazardScore": 71,
+    "damageHistoryScore": 61,
+    "groundClassScore": 62,
+    "populationDensityScore": 40,
+    "buildingDensityScore": 38,
+    "groundClass": "ZC",
+    "pga_g": 0.29
+  },
+  "selcuk": {
+    "district": "Selçuk",
+    "hazardScore": 69,
+    "damageHistoryScore": 58,
+    "groundClassScore": 60,
+    "populationDensityScore": 38,
+    "buildingDensityScore": 36,
+    "groundClass": "ZC",
+    "pga_g": 0.27
+  },
+  "tire": {
+    "district": "Tire",
+    "hazardScore": 62,
+    "damageHistoryScore": 48,
+    "groundClassScore": 48,
+    "populationDensityScore": 42,
+    "buildingDensityScore": 40,
+    "groundClass": "ZB-ZC",
+    "pga_g": 0.23
+  },
+  "torbali": {
+    "district": "Torbalı",
+    "hazardScore": 64,
+    "damageHistoryScore": 50,
+    "groundClassScore": 52,
+    "populationDensityScore": 48,
+    "buildingDensityScore": 46,
+    "groundClass": "ZC",
+    "pga_g": 0.25
+  },
+  "urla": {
+    "district": "Urla",
+    "hazardScore": 66,
+    "damageHistoryScore": 54,
+    "groundClassScore": 55,
+    "populationDensityScore": 44,
+    "buildingDensityScore": 42,
+    "groundClass": "ZC",
+    "pga_g": 0.26
+  },
+  "hatay": {
+    "district": "Karabağlar",
+    "hazardScore": 72,
+    "damageHistoryScore": 65,
+    "groundClassScore": 76,
+    "populationDensityScore": 78,
+    "buildingDensityScore": 74,
+    "groundClass": "ZD",
+    "pga_g": 0.30
+  },
+  "karabaglar": {
+    "district": "Karabağlar",
+    "hazardScore": 71,
+    "damageHistoryScore": 63,
+    "groundClassScore": 72,
+    "populationDensityScore": 76,
+    "buildingDensityScore": 72,
+    "groundClass": "ZC-ZD",
+    "pga_g": 0.29
+  },
+  "bozyaka": {
+    "district": "Karabağlar",
+    "hazardScore": 68,
+    "damageHistoryScore": 58,
+    "groundClassScore": 60,
+    "populationDensityScore": 70,
+    "buildingDensityScore": 68,
+    "groundClass": "ZC",
+    "pga_g": 0.27
+  },
+  "guzelyali": {
+    "district": "Konak",
+    "hazardScore": 74,
+    "damageHistoryScore": 66,
+    "groundClassScore": 78,
+    "populationDensityScore": 74,
+    "buildingDensityScore": 72,
+    "groundClass": "ZD",
+    "pga_g": 0.30
   }
 }
