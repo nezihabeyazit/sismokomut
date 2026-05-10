@@ -6,14 +6,48 @@ const resultBox = document.getElementById("result");
 const errorBox = document.getElementById("errorBox");
 
 function normalizeText(text) {
-  return String(text)
+  return String(text || "")
     .toLowerCase()
     .replaceAll("ı", "i")
     .replaceAll("ğ", "g")
     .replaceAll("ü", "u")
     .replaceAll("ş", "s")
     .replaceAll("ö", "o")
-    .replaceAll("ç", "c");
+    .replaceAll("ç", "c")
+    .trim();
+}
+
+function getRiskLookupKey(value) {
+  return normalizeText(value)
+    .replace(/\bmahallesi\b/g, "")
+    .replace(/\bmahalle\b/g, "")
+    .replace(/\bmah\b/g, "")
+    .replace(/\bmh\b/g, "")
+    .replace(/[^\w\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function findNeighborhoodRisk(riskData, neighborhoodKey) {
+  if (!neighborhoodKey) return null;
+
+  if (riskData[neighborhoodKey]) {
+    return {
+      key: neighborhoodKey,
+      risk: riskData[neighborhoodKey]
+    };
+  }
+
+  const matchedKey = Object.keys(riskData).find((riskKey) => {
+    return neighborhoodKey.includes(riskKey) || riskKey.includes(neighborhoodKey);
+  });
+
+  return matchedKey
+    ? {
+        key: matchedKey,
+        risk: riskData[matchedKey]
+      }
+    : null;
 }
 
 async function getActiveTab() {
@@ -99,8 +133,9 @@ function getRiskLevel(score) {
 }
 
 function calculateRiskScore(listingInfo, riskData) {
-  const neighborhoodKey = normalizeText(listingInfo.neighborhood);
-  const neighborhoodRisk = riskData[neighborhoodKey];
+  const neighborhoodKey = getRiskLookupKey(listingInfo.neighborhood);
+  const neighborhoodMatch = findNeighborhoodRisk(riskData, neighborhoodKey);
+  const neighborhoodRisk = neighborhoodMatch?.risk;
 
   const defaultRisk = {
     district: "Bilinmiyor",
@@ -111,6 +146,7 @@ function calculateRiskScore(listingInfo, riskData) {
   };
 
   const data = neighborhoodRisk || defaultRisk;
+  const hasNeighborhoodRisk = Boolean(neighborhoodRisk);
 
   const ageScore = calculateAgeScore(listingInfo.buildingAge);
   const floorScore = calculateFloorScore(listingInfo.floorCount);
@@ -131,11 +167,14 @@ function calculateRiskScore(listingInfo, riskData) {
     level: levelInfo.level,
     color: levelInfo.color,
     description: levelInfo.description,
+    district: data.district || listingInfo.district || "Bilinmiyor",
     neighborhood: listingInfo.neighborhood,
     neighborhoodLabel:
-      listingInfo.neighborhood === "unknown"
+      !listingInfo.neighborhood || listingInfo.neighborhood === "unknown"
         ? "Tespit edilemedi"
         : listingInfo.neighborhood,
+    neighborhoodKey: neighborhoodMatch?.key || neighborhoodKey,
+    hasNeighborhoodRisk,
     buildingAge: listingInfo.buildingAge,
     floorCount: listingInfo.floorCount,
     hazardScore: data.hazardScore,
@@ -149,7 +188,8 @@ function calculateRiskScore(listingInfo, riskData) {
 
 function setBar(id, value) {
   const bar = document.getElementById(id);
-  bar.style.width = `${value}%`;
+  const safeValue = Math.max(0, Math.min(100, Number(value) || 0));
+  bar.style.width = `${safeValue}%`;
 }
 
 function renderResult(riskResult) {
@@ -159,6 +199,9 @@ function renderResult(riskResult) {
   document.getElementById("riskLevel").textContent = riskResult.level;
   document.getElementById("riskLevel").style.color = riskResult.color;
   document.getElementById("riskDescription").textContent = riskResult.description;
+  document.getElementById("dataStatus").textContent = riskResult.hasNeighborhoodRisk
+    ? "Mahalle bazlı veri eşleşti."
+    : "Mahalle verisi bulunamadı; varsayılan İzmir risk profili kullanıldı.";
 
   document.getElementById("neighborhood").textContent = riskResult.neighborhoodLabel;
   document.getElementById("buildingAge").textContent =

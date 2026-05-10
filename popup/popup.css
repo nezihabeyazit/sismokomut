@@ -107,6 +107,15 @@ button:hover {
   font-size: 13px;
 }
 
+.data-status {
+  margin: 8px 0 0;
+  padding: 8px;
+  background: #fff7ed;
+  color: #9a3412;
+  border-radius: 8px;
+  line-height: 1.35;
+}
+
 .details {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
