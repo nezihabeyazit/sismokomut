@@ -17,30 +17,23 @@
   },
   "permissions": [
     "activeTab",
-    "scripting"
+    "scripting",
+    "storage"
   ],
   "host_permissions": [
-    "<all_urls>"
+    "https://www.sahibinden.com/*",
+    "https://sahibinden.com/*"
   ],
   "content_scripts": [
     {
       "matches": [
-        "<all_urls>"
+        "https://www.sahibinden.com/ilan/*",
+        "https://sahibinden.com/ilan/*"
       ],
       "js": [
         "content/content.js"
       ],
       "run_at": "document_idle"
-    }
-  ],
-  "web_accessible_resources": [
-    {
-      "resources": [
-        "data/izmir-risk-data.json"
-      ],
-      "matches": [
-        "<all_urls>"
-      ]
     }
   ]
 }

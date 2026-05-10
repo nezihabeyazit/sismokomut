@@ -11,6 +11,8 @@ if (window.__sismokonutContentScriptLoaded) {
 
 function normalizeText(text) {
   return String(text || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replaceAll("ı", "i")
     .replaceAll("ğ", "g")
@@ -47,12 +49,15 @@ function parseBuildingAge(value) {
   const normalized = normalizeText(value);
 
   if (
+    normalized.includes("0") ||
     normalized.includes("sifir") ||
-    normalized.includes("sıfır") ||
-    normalized.includes("0 yas") ||
-    normalized.includes("0 yaş")
+    normalized.includes("oturuma hazir")
   ) {
-    return 0;
+    const zeroMatch = normalized.match(/\b0\b/);
+
+    if (zeroMatch || normalized.includes("oturuma hazir")) {
+      return 0;
+    }
   }
 
   const rangeMatch = normalized.match(/(\d+)\s*[-–]\s*(\d+)/);
@@ -72,6 +77,44 @@ function parseBuildingAge(value) {
   return null;
 }
 
+function extractVisibleSahibindenDetailValue(labelNames) {
+  const normalizedLabels = labelNames.map(normalizeText);
+
+  const rows = [
+    ...document.querySelectorAll(".classifiedInfoList li"),
+    ...document.querySelectorAll("li"),
+    ...document.querySelectorAll("tr")
+  ];
+
+  for (const row of rows) {
+    const rowText = cleanValue(row.innerText);
+    const normalizedRowText = normalizeText(rowText);
+
+    const matchedLabel = normalizedLabels.find((label) =>
+      normalizedRowText.startsWith(label)
+    );
+
+    if (!matchedLabel) continue;
+
+    const strong = row.querySelector("strong");
+    const span = row.querySelector("span");
+
+    if (strong && span) {
+      return cleanValue(span.innerText);
+    }
+
+    let value = rowText;
+
+    for (const originalLabel of labelNames) {
+      value = value.replace(new RegExp(originalLabel, "i"), "");
+    }
+
+    return cleanValue(value);
+  }
+
+  return null;
+}
+
 /* -------------------------------------------------------
    SAHİBİNDEN JSON VERİSİNDEN ÇEKME
    Sayfada gördüğümüz:
@@ -80,16 +123,21 @@ function parseBuildingAge(value) {
 
 function getSahibindenTrackingData() {
   const trackingElement = document.getElementById("gaPageViewTrackingJson");
+  const isSahibindenHost = window.location.hostname.includes("sahibinden.com");
 
   if (!trackingElement) {
-    console.warn("SismoKonut: gaPageViewTrackingJson bulunamadı.");
+    if (isSahibindenHost) {
+      console.warn("SismoKonut: gaPageViewTrackingJson bulunamadı.");
+    }
     return null;
   }
 
   const rawJson = trackingElement.getAttribute("data-json");
 
   if (!rawJson) {
-    console.warn("SismoKonut: gaPageViewTrackingJson içindeki data-json boş.");
+    if (isSahibindenHost) {
+      console.warn("SismoKonut: gaPageViewTrackingJson içindeki data-json boş.");
+    }
     return null;
   }
 
@@ -109,6 +157,14 @@ function findCustomVarValue(customVars, name) {
   return found ? found.value : null;
 }
 
+function isSahibindenListingPage() {
+  return (
+    window.location.hostname.includes("sahibinden.com") &&
+    window.location.pathname.includes("/ilan/") &&
+    window.location.pathname.includes("/detay")
+  );
+}
+
 function extractSahibindenListingInfo() {
   const trackingData = getSahibindenTrackingData();
 
@@ -123,14 +179,44 @@ function extractSahibindenListingInfo() {
   const subDistrict = findCustomVarValue(customVars, "loc4");
   const neighborhood = findCustomVarValue(customVars, "loc5");
 
-  const rawBuildingAge = findCustomVarValue(customVars, "bina_yasi");
-  const rawFloorCount = findCustomVarValue(customVars, "kat_sayisi");
-  const rawCurrentFloor = findCustomVarValue(customVars, "bulundugu_kat");
+  const rawBuildingAge =
+    findCustomVarValue(customVars, "bina_yasi") ||
+    findCustomVarValue(customVars, "bina_yas") ||
+    extractVisibleSahibindenDetailValue(["Bina Yaşı", "Bina Yasi"]);
+
+  const rawFloorCount =
+    findCustomVarValue(customVars, "kat_sayisi") ||
+    findCustomVarValue(customVars, "kat_sayısı") ||
+    extractVisibleSahibindenDetailValue(["Kat Sayısı", "Kat Sayisi"]);
+
+  const rawCurrentFloor =
+    findCustomVarValue(customVars, "bulundugu_kat") ||
+    findCustomVarValue(customVars, "bulunduğu_kat") ||
+    extractVisibleSahibindenDetailValue(["Bulunduğu Kat", "Bulundugu Kat"]);
 
   const grossSquareMeter = findCustomVarValue(customVars, "m2_brut");
   const netSquareMeter = findCustomVarValue(customVars, "m2_net");
   const roomCount = findCustomVarValue(customVars, "oda_sayisi");
   const price = findCustomVarValue(customVars, "fiyat");
+
+  const category1 = findCustomVarValue(customVars, "cat1");
+  const category2 = findCustomVarValue(customVars, "cat2");
+  const category3 = findCustomVarValue(customVars, "cat3");
+  const category4 = findCustomVarValue(customVars, "cat4");
+  const category5 = findCustomVarValue(customVars, "cat5");
+
+  const normalizedCategory4 = normalizeText(category4);
+
+  const isRealEstateListing =
+    normalizeText(category1) === "emlak" ||
+    window.location.href.includes("/ilan/emlak-");
+
+  const isHousingListing =
+    normalizeText(category2) === "konut" ||
+    normalizedCategory4.includes("daire") ||
+    normalizedCategory4.includes("villa") ||
+    normalizedCategory4.includes("mustakil") ||
+    normalizedCategory4.includes("müstakil");
 
   const heating = findCustomVarValue(customVars, "isitma");
   const bathroomCount = findCustomVarValue(customVars, "banyo_sayisi");
@@ -166,6 +252,17 @@ function extractSahibindenListingInfo() {
 
     roomCount,
     price: parseNumberFromValue(price),
+
+    category1,
+    category2,
+    category3,
+    category4,
+    category5,
+
+    isSahibindenListing: isSahibindenListingPage(),
+    isRealEstateListing,
+    isHousingListing,
+    isSupportedPage: isRealEstateListing,
 
     heating,
     bathroomCount: parseNumberFromValue(bathroomCount),
@@ -388,6 +485,47 @@ function extractBuildingInfoFallback() {
 ------------------------------------------------------- */
 
 function extractListingInfo() {
+  if (!isSahibindenListingPage()) {
+    console.log("SismoKonut: Desteklenmeyen sayfa, veri çıkarma yapılmadı.");
+
+    return {
+      source: "unsupported-page",
+
+      pageTitle: document.title,
+      url: window.location.href,
+
+      city: null,
+      district: null,
+      subDistrict: null,
+      neighborhood: null,
+
+      rawBuildingAge: null,
+      buildingAge: null,
+
+      rawFloorCount: null,
+      floorCount: null,
+
+      rawCurrentFloor: null,
+      currentFloor: null,
+
+      grossSquareMeter: null,
+      netSquareMeter: null,
+      roomCount: null,
+      price: null,
+
+      category1: null,
+      category2: null,
+      category3: null,
+      category4: null,
+      category5: null,
+
+      isSahibindenListing: false,
+      isRealEstateListing: false,
+      isHousingListing: false,
+      isSupportedPage: false
+    };
+  }
+
   const sahibindenInfo = extractSahibindenListingInfo();
 
   if (sahibindenInfo) {
@@ -401,6 +539,19 @@ function extractListingInfo() {
 
   const location = extractLocationFallback();
   const building = extractBuildingInfoFallback();
+  const normalizedUrl = normalizeText(window.location.href);
+  const normalizedPageText = normalizeText(getPageText());
+  const isSahibindenListing = isSahibindenListingPage();
+  const isRealEstateListing =
+    isSahibindenListing && normalizedUrl.includes("/ilan/emlak-");
+  const isHousingListing =
+    isRealEstateListing &&
+    (normalizedUrl.includes("konut") ||
+      normalizedUrl.includes("daire") ||
+      normalizedUrl.includes("villa") ||
+      normalizedUrl.includes("mustakil") ||
+      normalizedPageText.includes("bina yasi") ||
+      normalizedPageText.includes("kat sayisi"));
 
   const fallbackInfo = {
     source: "fallback-text-extraction",
@@ -425,7 +576,18 @@ function extractListingInfo() {
     grossSquareMeter: null,
     netSquareMeter: null,
     roomCount: null,
-    price: null
+    price: null,
+
+    category1: null,
+    category2: null,
+    category3: null,
+    category4: null,
+    category5: null,
+
+    isSahibindenListing,
+    isRealEstateListing,
+    isHousingListing,
+    isSupportedPage: isRealEstateListing
   };
 
   console.log("SismoKonut: Fallback veri sonucu:", fallbackInfo);
@@ -560,6 +722,23 @@ function createRiskBadge(riskResult) {
     });
   }
 
+  let suitabilityStatus = null;
+
+  if (riskResult.isHousingListing === false) {
+    suitabilityStatus = document.createElement("div");
+    suitabilityStatus.textContent =
+      "Bu ilan konut/daire ilanı gibi görünmüyor. Bazı bina bilgileri eksik olabilir.";
+    Object.assign(suitabilityStatus.style, {
+      fontSize: "11px",
+      color: "#9a3412",
+      marginTop: "10px",
+      padding: "8px",
+      background: "#fff7ed",
+      borderLeft: "3px solid #f59e0b",
+      borderRadius: "8px"
+    });
+  }
+
   const disclaimer = document.createElement("div");
   disclaimer.textContent =
     "Bu skor bilgilendirme amaçlıdır. Resmi deprem, zemin veya yapı güvenliği raporu yerine geçmez.";
@@ -577,6 +756,10 @@ function createRiskBadge(riskResult) {
 
   if (dataStatus) {
     badge.append(dataStatus);
+  }
+
+  if (suitabilityStatus) {
+    badge.append(suitabilityStatus);
   }
 
   badge.append(disclaimer);

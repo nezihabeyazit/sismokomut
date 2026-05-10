@@ -4,9 +4,12 @@ const analyzeBtn = document.getElementById("analyzeBtn");
 const showOnPageBtn = document.getElementById("showOnPageBtn");
 const resultBox = document.getElementById("result");
 const errorBox = document.getElementById("errorBox");
+const warningBox = document.getElementById("warningBox");
 
 function normalizeText(text) {
   return String(text || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replaceAll("ı", "i")
     .replaceAll("ğ", "g")
@@ -63,6 +66,13 @@ function isSupportedTab(tab) {
   return Boolean(tab?.id && /^https?:\/\//i.test(tab.url || ""));
 }
 
+function isSahibindenDetailUrl(url) {
+  return (
+    String(url || "").includes("sahibinden.com/ilan/") &&
+    String(url || "").includes("/detay")
+  );
+}
+
 async function ensureContentScript(tab) {
   await chrome.scripting.executeScript({
     target: {
@@ -79,6 +89,12 @@ async function sendMessageToActiveTab(message) {
     throw new Error("Bu sayfada ilan analizi çalıştırılamaz. Lütfen bir emlak ilanı sayfası aç.");
   }
 
+  if (!isSahibindenDetailUrl(tab.url)) {
+    throw new Error(
+      "Bu sayfa bir Sahibinden ilan detay sayfası değil. Lütfen bir konut ilanı açıp tekrar deneyin."
+    );
+  }
+
   try {
     return await chrome.tabs.sendMessage(tab.id, message);
   } catch (error) {
@@ -88,15 +104,84 @@ async function sendMessageToActiveTab(message) {
 }
 
 async function getListingInfoFromPage() {
-  const response = await sendMessageToActiveTab({
-    type: "GET_LISTING_INFO"
-  });
+  const tab = await getActiveTab();
+
+  if (!isSahibindenDetailUrl(tab?.url)) {
+    throw new Error(
+      "Bu sayfa bir Sahibinden ilan detay sayfası değil. Lütfen Sahibinden üzerinde bir İzmir konut ilanı açıp tekrar deneyin."
+    );
+  }
+
+  let response;
+
+  try {
+    response = await chrome.tabs.sendMessage(tab.id, {
+      type: "GET_LISTING_INFO"
+    });
+  } catch (error) {
+    await chrome.scripting.executeScript({
+      target: {
+        tabId: tab.id
+      },
+      files: ["content/content.js"]
+    });
+
+    response = await chrome.tabs.sendMessage(tab.id, {
+      type: "GET_LISTING_INFO"
+    });
+  }
 
   if (!response || !response.success) {
     throw new Error("İlan bilgileri okunamadı.");
   }
 
   return response.data;
+}
+
+function isSahibindenListingInfo(listingInfo) {
+  const listingUrl = String(listingInfo?.url || "");
+
+  return (
+    listingInfo?.isSahibindenListing ||
+    isSahibindenDetailUrl(listingUrl)
+  );
+}
+
+function assertListingDetailPage(listingInfo) {
+  const listingUrl = String(listingInfo?.url || "");
+
+  if (!isSahibindenDetailUrl(listingUrl)) {
+    throw new Error(
+      "Bu sayfa bir ilan detay sayfası değil.\nLütfen Sahibinden üzerinde bir konut ilanı açıp tekrar deneyin."
+    );
+  }
+}
+
+function assertSupportedListingPage(listingInfo) {
+  const listingUrl = String(listingInfo?.url || "");
+
+  if (!listingInfo?.isSupportedPage && !listingUrl.includes("sahibinden.com/ilan/")) {
+    throw new Error(
+      "Bu sayfa desteklenen bir emlak ilanı sayfası değil. Lütfen Sahibinden üzerinde bir konut ilanı açın."
+    );
+  }
+
+  if (
+    listingInfo?.source === "fallback-text-extraction" &&
+    !listingUrl.includes("sahibinden.com/ilan/")
+  ) {
+    throw new Error(
+      "Bu sayfadan ilan bilgisi okunamadı. Lütfen desteklenen bir Sahibinden ilan sayfasında deneyin."
+    );
+  }
+}
+
+function assertSupportedCity(listingInfo) {
+  if (listingInfo.city && normalizeText(listingInfo.city) !== "izmir") {
+    throw new Error(
+      "Bu MVP şu anda yalnızca İzmir konut ilanları için çalışmaktadır.\nLütfen İzmir'deki bir Sahibinden konut ilanı açın."
+    );
+  }
 }
 
 async function loadRiskData() {
@@ -201,6 +286,17 @@ function calculateRiskScore(listingInfo, riskData) {
         : listingInfo.neighborhood,
     neighborhoodKey: neighborhoodMatch?.key || neighborhoodKey,
     hasNeighborhoodRisk,
+    warningMessage: listingInfo.warningMessage || null,
+    category1: listingInfo.category1,
+    category2: listingInfo.category2,
+    category3: listingInfo.category3,
+    category4: listingInfo.category4,
+    category5: listingInfo.category5,
+    isHousingListing: Boolean(listingInfo.isHousingListing),
+    isSupportedPage: Boolean(listingInfo.isSupportedPage),
+    categoryLabel: [listingInfo.category1, listingInfo.category2, listingInfo.category3, listingInfo.category4]
+      .filter(Boolean)
+      .join(" / "),
     buildingAge: listingInfo.buildingAge,
     floorCount: listingInfo.floorCount,
     hazardScore: data.hazardScore,
@@ -225,6 +321,16 @@ function renderResult(riskResult) {
   document.getElementById("riskLevel").textContent = riskResult.level;
   document.getElementById("riskLevel").style.color = riskResult.color;
   document.getElementById("riskDescription").textContent = riskResult.description;
+  const warningBox = document.getElementById("warningBox");
+
+  if (riskResult.warningMessage) {
+    warningBox.textContent = riskResult.warningMessage;
+    warningBox.classList.remove("hidden");
+  } else {
+    warningBox.textContent = "";
+    warningBox.classList.add("hidden");
+  }
+
   document.getElementById("dataStatus").textContent = riskResult.hasNeighborhoodRisk
     ? "Mahalle bazlı veri eşleşti."
     : "Mahalle verisi bulunamadı; varsayılan İzmir risk profili kullanıldı.";
@@ -247,6 +353,12 @@ function renderResult(riskResult) {
 function showError(message) {
   errorBox.textContent = message;
   errorBox.classList.remove("hidden");
+
+  if (resultBox) {
+    resultBox.classList.add("hidden");
+  }
+
+  lastRiskResult = null;
 }
 
 function clearError() {
@@ -254,19 +366,40 @@ function clearError() {
   errorBox.classList.add("hidden");
 }
 
+function clearWarning() {
+  warningBox.textContent = "";
+  warningBox.classList.add("hidden");
+}
+
+function resetResult() {
+  lastRiskResult = null;
+  resultBox.classList.add("hidden");
+}
+
 analyzeBtn.addEventListener("click", async () => {
   try {
     clearError();
+    clearWarning();
     analyzeBtn.textContent = "Analiz ediliyor...";
     analyzeBtn.disabled = true;
 
     const listingInfo = await getListingInfoFromPage();
+    assertListingDetailPage(listingInfo);
+    assertSupportedListingPage(listingInfo);
+    assertSupportedCity(listingInfo);
+
+    if (isSahibindenListingInfo(listingInfo) && !listingInfo.isHousingListing) {
+      listingInfo.warningMessage =
+        "Bu ilan konut/daire ilanı gibi görünmüyor. Bazı bina bilgileri eksik olabilir.";
+    }
+
     const riskData = await loadRiskData();
     const riskResult = calculateRiskScore(listingInfo, riskData);
 
     lastRiskResult = riskResult;
     renderResult(riskResult);
   } catch (error) {
+    resetResult();
     showError(error.message || "Beklenmeyen bir hata oluştu.");
   } finally {
     analyzeBtn.textContent = "İlanı Analiz Et";

@@ -40,5 +40,15 @@
     "damageHistoryScore": 65,
     "populationDensityScore": 68,
     "buildingDensityScore": 66
+  },
+  "muratbey": {
+    "city": "İzmir",
+    "district": "Torbalı",
+    "neighborhood": "Muratbey Mah.",
+    "hazardScore": 66,
+    "damageHistoryScore": 50,
+    "populationDensityScore": 55,
+    "buildingDensityScore": 50,
+    "dataQuality": "estimated"
   }
 }
