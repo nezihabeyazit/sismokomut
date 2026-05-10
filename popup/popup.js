@@ -59,10 +59,36 @@ async function getActiveTab() {
   return tab;
 }
 
-async function getListingInfoFromPage() {
+function isSupportedTab(tab) {
+  return Boolean(tab?.id && /^https?:\/\//i.test(tab.url || ""));
+}
+
+async function ensureContentScript(tab) {
+  await chrome.scripting.executeScript({
+    target: {
+      tabId: tab.id
+    },
+    files: ["content/content.js"]
+  });
+}
+
+async function sendMessageToActiveTab(message) {
   const tab = await getActiveTab();
 
-  const response = await chrome.tabs.sendMessage(tab.id, {
+  if (!isSupportedTab(tab)) {
+    throw new Error("Bu sayfada ilan analizi çalıştırılamaz. Lütfen bir emlak ilanı sayfası aç.");
+  }
+
+  try {
+    return await chrome.tabs.sendMessage(tab.id, message);
+  } catch (error) {
+    await ensureContentScript(tab);
+    return chrome.tabs.sendMessage(tab.id, message);
+  }
+}
+
+async function getListingInfoFromPage() {
+  const response = await sendMessageToActiveTab({
     type: "GET_LISTING_INFO"
   });
 
@@ -255,9 +281,7 @@ showOnPageBtn.addEventListener("click", async () => {
       return;
     }
 
-    const tab = await getActiveTab();
-
-    await chrome.tabs.sendMessage(tab.id, {
+    await sendMessageToActiveTab({
       type: "SHOW_RISK_BADGE",
       payload: lastRiskResult
     });

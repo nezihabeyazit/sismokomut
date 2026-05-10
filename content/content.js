@@ -1,4 +1,9 @@
-console.log("SismoKonut content script çalışıyor.");
+if (window.__sismokonutContentScriptLoaded) {
+  console.log("SismoKonut content script zaten çalışıyor.");
+} else {
+  window.__sismokonutContentScriptLoaded = true;
+
+  console.log("SismoKonut content script çalışıyor.");
 
 /* -------------------------------------------------------
    GENEL YARDIMCI FONKSİYONLAR
@@ -615,3 +620,4 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
   return true;
 });
+}

@@ -16,7 +16,8 @@
     "service_worker": "service-worker.js"
   },
   "permissions": [
-    "activeTab"
+    "activeTab",
+    "scripting"
   ],
   "host_permissions": [
     "<all_urls>"
