@@ -162,12 +162,21 @@ button:disabled {
   margin: 0 0 12px;
 }
 
-.details div {
+.details div.detail-card {
   background: white;
   padding: 10px 8px;
   border-radius: 12px;
   text-align: center;
   border: 1px solid #e5e7eb;
+  position: relative;
+}
+
+.label-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin-bottom: 3px;
 }
 
 .details span {
@@ -176,7 +185,56 @@ button:disabled {
   color: #9ca3af;
   text-transform: uppercase;
   letter-spacing: 0.4px;
-  margin-bottom: 3px;
+}
+
+.info-trigger {
+  font-size: 11px;
+  color: #9ca3af;
+  cursor: help;
+  line-height: 1;
+}
+
+.info-trigger:hover {
+  color: #ef4444;
+}
+
+.info-tooltip {
+  visibility: hidden;
+  position: absolute;
+  bottom: 120%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 160px;
+  background: #111827;
+  color: white;
+  text-align: center;
+  padding: 8px;
+  border-radius: 8px;
+  font-size: 10px;
+  line-height: 1.4;
+  z-index: 100;
+  opacity: 0;
+  transition: opacity 0.3s, visibility 0.3s;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+  pointer-events: none;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.info-tooltip::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  margin-left: -5px;
+  border-width: 5px;
+  border-style: solid;
+  border-color: #111827 transparent transparent transparent;
+}
+
+.info-trigger:hover + .info-tooltip {
+  visibility: visible;
+  opacity: 1;
 }
 
 .details strong {
@@ -293,6 +351,17 @@ button:disabled {
   border-radius: 10px;
   font-size: 12.5px;
   line-height: 1.4;
+}
+
+.data-status {
+  margin: 0 0 14px;
+  padding: 10px;
+  background: #fff7ed;
+  color: #9a3412;
+  border-radius: 10px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  border-left: 3px solid #f59e0b;
 }
 
 /* ── Context warning card ────────────────────────────────── */

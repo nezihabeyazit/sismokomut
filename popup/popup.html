@@ -31,6 +31,8 @@
 
     <!-- Result panel -->
     <div id="result" class="result hidden">
+      <div id="dataStatus" class="data-status hidden"></div>
+      <div id="unsupportedCityBox" class="ctx-warning hidden"></div>
 
       <!-- Score circle + level -->
       <div class="score-row">
@@ -46,8 +48,12 @@
 
       <!-- Metadata cards -->
       <div class="details">
-        <div>
-          <span>Mahalle</span>
+        <div class="detail-card">
+          <div class="label-row">
+            <span>Mahalle</span>
+            <span class="info-trigger">ⓘ</span>
+            <div class="info-tooltip">SismoKonut şu anda yalnızca İzmir içindeki ilanları desteklemektedir.</div>
+          </div>
           <strong id="neighborhood">—</strong>
         </div>
         <div>

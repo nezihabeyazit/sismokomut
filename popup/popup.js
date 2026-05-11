@@ -1,10 +1,10 @@
 let lastRiskResult = null;
 
-const analyzeBtn          = document.getElementById("analyzeBtn");
-const showOnPageBtn       = document.getElementById("showOnPageBtn");
-const resultBox           = document.getElementById("result");
-const errorBox            = document.getElementById("errorBox");
-const contextWarningBox   = document.getElementById("contextWarning");
+const analyzeBtn = document.getElementById("analyzeBtn");
+const showOnPageBtn = document.getElementById("showOnPageBtn");
+const resultBox = document.getElementById("result");
+const errorBox = document.getElementById("errorBox");
+const contextWarningBox = document.getElementById("contextWarning");
 
 // ─── Text utilities ────────────────────────────────────────────────────────────
 function normalizeText(text) {
@@ -22,6 +22,38 @@ function normalizeText(text) {
 async function getActiveTab() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   return tab;
+}
+
+function isSahibindenDetailUrl(url) {
+  const norm = String(url || "").toLowerCase();
+  return norm.includes("sahibinden.com/ilan/") || norm.includes("sahibinden.com/en/listing/");
+}
+
+function assertListingDetailPage(listingInfo) {
+  const listingUrl = String(listingInfo?.url || "");
+  if (!isSahibindenDetailUrl(listingUrl)) {
+    throw new Error(
+      "Bu sayfa bir ilan detay sayfası değil.\nLütfen desteklenen bir emlak sitesinde bir ilan açıp tekrar deneyin."
+    );
+  }
+}
+
+function assertSupportedListingPage(listingInfo) {
+  if (listingInfo?.source === "unsupported_site" || listingInfo?.source === "wrong_page") {
+    throw { contextStatus: listingInfo.source, host: new URL(listingInfo.url).hostname.replace(/^www\./, "") };
+  }
+
+  if (listingInfo?.isSupportedPage === false) {
+    throw { contextStatus: "wrong_page", host: new URL(listingInfo.url).hostname.replace(/^www\./, "") };
+  }
+
+  if (listingInfo?.isHousingListing === false) {
+    throw { contextStatus: "wrong_category", host: new URL(listingInfo.url).hostname.replace(/^www\./, "") };
+  }
+}
+
+function assertSupportedCity(listingInfo) {
+  listingInfo.isIzmir = !listingInfo.city || normalizeText(listingInfo.city) === "izmir";
 }
 
 async function getListingInfoFromPage() {
@@ -55,7 +87,7 @@ function calculateAgeScore(buildingAge) {
   if (buildingAge >= 40) return 90;
   if (buildingAge >= 25) return 75;
   if (buildingAge >= 15) return 55;
-  if (buildingAge >= 5)  return 35;
+  if (buildingAge >= 5) return 35;
   return 20;
 }
 
@@ -63,8 +95,8 @@ function calculateFloorScore(floorCount) {
   if (floorCount === null || Number.isNaN(floorCount)) return 50;
   if (floorCount >= 15) return 85;
   if (floorCount >= 10) return 70;
-  if (floorCount >= 6)  return 50;
-  if (floorCount >= 3)  return 35;
+  if (floorCount >= 6) return 50;
+  if (floorCount >= 3) return 35;
   return 20;
 }
 
@@ -120,7 +152,26 @@ function generateWarnings(listingInfo, data) {
 // ─── Main score calculator ─────────────────────────────────────────────────────
 function calculateRiskScore(listingInfo, riskData) {
   const neighborhoodKey = normalizeText(listingInfo.neighborhood);
-  const neighborhoodRisk = riskData[neighborhoodKey];
+
+  // Try exact match first
+  let neighborhoodRisk = riskData[neighborhoodKey];
+
+  // If not found, try fuzzy match with word boundaries to avoid substring false positives (e.g. "paşa" matching "kemalpaşa")
+  if (!neighborhoodRisk && neighborhoodKey) {
+    const allKeys = Object.keys(riskData);
+    const foundKey = allKeys.find(k => {
+      try {
+        const regexK = new RegExp(`\\b${k}\\b`);
+        const regexN = new RegExp(`\\b${neighborhoodKey}\\b`);
+        return regexK.test(neighborhoodKey) || regexN.test(k);
+      } catch (e) {
+        return false;
+      }
+    });
+    if (foundKey) {
+      neighborhoodRisk = riskData[foundKey];
+    }
+  }
 
   const defaultRisk = {
     district: "Bilinmiyor",
@@ -133,44 +184,48 @@ function calculateRiskScore(listingInfo, riskData) {
   };
 
   const data = neighborhoodRisk || defaultRisk;
+  const hasNeighborhoodRisk = !!neighborhoodRisk;
 
-  const ageScore   = calculateAgeScore(listingInfo.buildingAge);
+  const ageScore = calculateAgeScore(listingInfo.buildingAge);
   const floorScore = calculateFloorScore(listingInfo.floorCount);
 
   // Weights: Seismic Hazard 30%, Damage History 20%, Ground Class 20%,
   //          Building Age 15%, Floor Count 8%, Density 7%
   const finalScore = Math.round(
-    data.hazardScore          * 0.30 +
-    data.damageHistoryScore   * 0.20 +
-    data.groundClassScore     * 0.20 +
-    ageScore                  * 0.15 +
-    floorScore                * 0.08 +
+    data.hazardScore * 0.30 +
+    data.damageHistoryScore * 0.20 +
+    data.groundClassScore * 0.20 +
+    ageScore * 0.15 +
+    floorScore * 0.08 +
     data.populationDensityScore * 0.04 +
-    data.buildingDensityScore   * 0.03
+    data.buildingDensityScore * 0.03
   );
 
-  const levelInfo  = getRiskLevel(finalScore);
-  const warnings   = generateWarnings(listingInfo, data);
+  const levelInfo = getRiskLevel(finalScore);
+  const warnings = generateWarnings(listingInfo, data);
 
   return {
     finalScore,
-    level:       levelInfo.level,
-    color:       levelInfo.color,
+    level: levelInfo.level,
+    color: levelInfo.color,
     description: levelInfo.description,
     warnings,
-    neighborhood:      listingInfo.neighborhood,
-    neighborhoodLabel: listingInfo.neighborhood === "unknown" ? "Tespit edilemedi" : listingInfo.neighborhood,
-    buildingAge:  listingInfo.buildingAge,
-    floorCount:   listingInfo.floorCount,
+    neighborhood: listingInfo.neighborhood,
+    neighborhoodLabel: !listingInfo.isIzmir && listingInfo.city ? `${listingInfo.city} / ${listingInfo.neighborhoodLabel}` : (listingInfo.neighborhood === "unknown" ? "Tespit edilemedi" : listingInfo.neighborhoodLabel),
+    buildingAge: listingInfo.buildingAge,
+    floorCount: listingInfo.floorCount,
     buildingType: listingInfo.buildingType,
-    hazardScore:             data.hazardScore,
-    damageHistoryScore:      data.damageHistoryScore,
-    groundClassScore:        data.groundClassScore,
-    populationDensityScore:  data.populationDensityScore,
-    buildingDensityScore:    data.buildingDensityScore,
+    hazardScore: data.hazardScore,
+    damageHistoryScore: data.damageHistoryScore,
+    groundClassScore: data.groundClassScore,
+    populationDensityScore: data.populationDensityScore,
+    buildingDensityScore: data.buildingDensityScore,
     ageScore,
     floorScore,
-    dataSource: data.source || null
+    dataSource: data.source || null,
+    hasNeighborhoodRisk,
+    isIzmir: listingInfo.isIzmir,
+    city: listingInfo.city
   };
 }
 
@@ -201,6 +256,31 @@ function animateScoreNumber(targetEl, target) {
 function renderResult(riskResult) {
   resultBox.classList.remove("hidden");
 
+  const scoreRow = document.querySelector(".score-row");
+  const factors = document.querySelector(".factors");
+  const statusEl = document.getElementById("dataStatus");
+  const unsupportedCityBox = document.getElementById("unsupportedCityBox");
+  const warningsContainer = document.getElementById("warningsContainer");
+
+  if (!riskResult.isIzmir) {
+    scoreRow.classList.add("hidden");
+    factors.classList.add("hidden");
+    statusEl.classList.add("hidden");
+    warningsContainer.classList.add("hidden");
+
+    unsupportedCityBox.innerHTML = `
+      <div class="ctx-icon">📍</div>
+      <div class="ctx-title">Analiz Kapsamı Dışında</div>
+      <div class="ctx-body">SismoKonut şu anda yalnızca İzmir içindeki konutlar için risk puanı hesaplayabilmektedir. Bu ilan <strong>${riskResult.city || "İzmir dışı"}</strong> bir bölgede yer aldığı için analiz yapılmadı.</div>
+    `;
+    unsupportedCityBox.classList.remove("hidden");
+  } else {
+    scoreRow.classList.remove("hidden");
+    factors.classList.remove("hidden");
+    unsupportedCityBox.classList.add("hidden");
+    // statusEl visibility will be set below
+  }
+
   // Score circle
   const scoreSpan = document.getElementById("riskScore");
   animateScoreNumber(scoreSpan, riskResult.finalScore);
@@ -210,28 +290,56 @@ function renderResult(riskResult) {
   scoreCircle.style.transition = "border-color 0.4s ease";
 
   document.getElementById("riskLevel").textContent = riskResult.level;
-  document.getElementById("riskLevel").style.color  = riskResult.color;
+  document.getElementById("riskLevel").style.color = riskResult.color;
   document.getElementById("riskDescription").textContent = riskResult.description;
+
+  if (riskResult.isIzmir) {
+    if (riskResult.hasNeighborhoodRisk) {
+      statusEl.textContent = "✅ Mahalle bazlı veri eşleşti.";
+      statusEl.style.background = "#f0fdf4";
+      statusEl.style.color = "#166534";
+      statusEl.style.borderLeftColor = "#22c55e";
+    } else {
+      statusEl.textContent = "ℹ️ Mahalle verisi bulunamadı; varsayılan İzmir risk profili kullanıldı.";
+      statusEl.style.background = "#fff7ed";
+      statusEl.style.color = "#9a3412";
+      statusEl.style.borderLeftColor = "#f59e0b";
+    }
+    statusEl.classList.remove("hidden");
+  }
 
   // Metadata
   document.getElementById("neighborhood").textContent =
     riskResult.neighborhoodLabel;
+
+  // Handle non-Izmir warning
+  const infoTrigger = document.querySelector(".info-trigger");
+  const infoTooltip = document.querySelector(".info-tooltip");
+  if (!riskResult.isIzmir) {
+    infoTrigger.style.color = "#ef4444"; // Red icon if outside Izmir
+    infoTooltip.textContent = `Bu ilan ${riskResult.city || "İzmir dışı"} bir bölgede. SismoKonut şu anda yalnızca İzmir ilanlarını desteklemektedir. Gösterilen skorlar varsayılan değerlerdir.`;
+  } else {
+    infoTrigger.style.color = "#9ca3af";
+    infoTooltip.textContent = "SismoKonut şu anda yalnızca İzmir içindeki ilanları desteklemektedir.";
+  }
+
   document.getElementById("buildingAge").textContent =
     riskResult.buildingAge != null ? `${riskResult.buildingAge} yıl` : "—";
   document.getElementById("floorCount").textContent =
     riskResult.floorCount != null ? riskResult.floorCount : "—";
 
   // Bars (animated)
-  setTimeout(() => {
-    setBar("hazardBar",      riskResult.hazardScore);
-    setBar("damageBar",      riskResult.damageHistoryScore);
-    setBar("groundBar",      riskResult.groundClassScore);
-    setBar("ageBar",         riskResult.ageScore);
-    setBar("floorBar",       riskResult.floorScore);
-  }, 80);
+  if (riskResult.isIzmir) {
+    setTimeout(() => {
+      setBar("hazardBar", riskResult.hazardScore);
+      setBar("damageBar", riskResult.damageHistoryScore);
+      setBar("groundBar", riskResult.groundClassScore);
+      setBar("ageBar", riskResult.ageScore);
+      setBar("floorBar", riskResult.floorScore);
+    }, 80);
+  }
 
   // Warnings
-  const warningsContainer = document.getElementById("warningsContainer");
   warningsContainer.innerHTML = "";
   if (riskResult.warnings && riskResult.warnings.length > 0) {
     warningsContainer.classList.remove("hidden");
@@ -257,21 +365,21 @@ function renderResult(riskResult) {
 const CONTEXT_MESSAGES = {
   unsupported_site: {
     icon: "🌐",
-    title: "Desteklenmeyen Site",
-    body: "SismoKonut yalnızca Türkiye'deki emlak platformlarında çalışır (sahibinden.com, emlakjet.com, hepsiemlak.com ve diğerleri).",
-    hint: "Bir emlak sitesine gidin ve bir konut ilanını açın."
+    title: "SismoKonut Desteklenmiyor",
+    body: "SismoKonut şu anda yalnızca büyük emlak platformlarında (Sahibinden, Emlakjet, Hepsiemlak vb.) çalışmaktadır.",
+    hint: "Analiz yapmak için bir emlak sitesine gidin."
   },
   wrong_page: {
     icon: "🔍",
-    title: "İlan Sayfasına Gidin",
-    body: "Bu sitenin ana sayfasında veya arama sonuçlarında bulunuyorsunuz.",
-    hint: "Analiz etmek istediğiniz konuta ait ilan detay sayfasını açın."
+    title: "İlan Detayına Gidin",
+    body: "Analiz yapabilmemiz için bir konut ilanının detay sayfasında olmanız gerekiyor.",
+    hint: "Lütfen bir ilana tıklayarak detay sayfasını açın."
   },
   wrong_category: {
     icon: "🏘️",
-    title: "Konut İlanı Değil",
-    body: "Bu sayfa bir emlak/konut ilanı değil gibi görünüyor (araç, elektronik vb.).",
-    hint: "Satılık veya kiralık daire/villa/arsa gibi bir konut ilanına gidin."
+    title: "Konut İlanı Gerekli",
+    body: "Görüntülediğiniz sayfa bir konut/emlak ilanı değil (vasıta, yedek parça vb. olabilir).",
+    hint: "Sadece satılık veya kiralık konut ilanları analiz edilebilir."
   },
 };
 
@@ -311,8 +419,14 @@ analyzeBtn.addEventListener("click", async () => {
     analyzeBtn.disabled = true;
 
     const listingInfo = await getListingInfoFromPage();
-    const riskData    = await loadRiskData();
-    const riskResult  = calculateRiskScore(listingInfo, riskData);
+
+    // Validations
+    assertListingDetailPage(listingInfo);
+    assertSupportedListingPage(listingInfo);
+    assertSupportedCity(listingInfo);
+
+    const riskData = await loadRiskData();
+    const riskResult = calculateRiskScore(listingInfo, riskData);
 
     lastRiskResult = riskResult;
     renderResult(riskResult);
