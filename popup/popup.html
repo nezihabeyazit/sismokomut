@@ -2,80 +2,120 @@
 <html lang="tr">
 <head>
   <meta charset="UTF-8" />
-  <title>SismoKonut</title>
+  <title>SismoKonut — Deprem Risk Analizi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="popup.css" />
 </head>
 <body>
   <div class="container">
+
+    <!-- Header -->
     <div class="header">
-      <div class="logo">SismoKonut</div>
+      <div class="logo">
+        <span class="logo-icon">🏠</span>
+        SismoKonut
+      </div>
       <span class="status">Beta</span>
     </div>
 
-    <p class="subtitle">
-      Emlak ilanı için deprem risk analizi
-    </p>
+    <p class="subtitle">Emlak ilanı için deprem risk analizi</p>
 
     <button id="analyzeBtn">
       İlanı Analiz Et
     </button>
 
+    <!-- Context warning (wrong site / wrong page / wrong category) -->
+    <div id="contextWarning" class="ctx-warning hidden"></div>
+
+    <!-- Result panel -->
     <div id="result" class="result hidden">
-      <div class="score-circle">
-        <span id="riskScore">-</span>
+      <div id="dataStatus" class="data-status hidden"></div>
+      <div id="unsupportedCityBox" class="ctx-warning hidden"></div>
+
+      <!-- Score circle + level -->
+      <div class="score-row">
+        <div class="score-circle">
+          <span id="riskScore">0</span>
+          <span class="score-sublabel">Risk / 100</span>
+        </div>
+        <div class="risk-info">
+          <h2 id="riskLevel">—</h2>
+          <p id="riskDescription">Analiz bekleniyor.</p>
+        </div>
       </div>
 
-      <div class="risk-info">
-        <h2 id="riskLevel">-</h2>
-        <p id="riskDescription">Analiz bekleniyor.</p>
-      </div>
-
+      <!-- Metadata cards -->
       <div class="details">
-        <div>
-          <span>Mahalle</span>
-          <strong id="neighborhood">-</strong>
+        <div class="detail-card">
+          <div class="label-row">
+            <span>Mahalle</span>
+            <span class="info-trigger">ⓘ</span>
+            <div class="info-tooltip">SismoKonut şu anda yalnızca İzmir içindeki ilanları desteklemektedir.</div>
+          </div>
+          <strong id="neighborhood">—</strong>
         </div>
         <div>
           <span>Bina Yaşı</span>
-          <strong id="buildingAge">-</strong>
+          <strong id="buildingAge">—</strong>
         </div>
         <div>
           <span>Kat Sayısı</span>
-          <strong id="floorCount">-</strong>
+          <strong id="floorCount">—</strong>
         </div>
       </div>
 
+      <!-- Risk factor bars -->
       <div class="factors">
         <h3>Risk Faktörleri</h3>
 
         <div class="factor">
-          <span>AFAD Tehlike</span>
-          <div class="bar">
-            <div id="hazardBar"></div>
+          <div class="factor-row">
+            <span>Sismik Tehlike</span>
+            <span class="factor-weight">%30</span>
           </div>
+          <div class="bar"><div id="hazardBar"></div></div>
         </div>
 
         <div class="factor">
-          <span>Hasar Geçmişi</span>
-          <div class="bar">
-            <div id="damageBar"></div>
+          <div class="factor-row">
+            <span>Hasar Geçmişi</span>
+            <span class="factor-weight">%20</span>
           </div>
+          <div class="bar"><div id="damageBar"></div></div>
         </div>
 
         <div class="factor">
-          <span>Bina Yaşı</span>
-          <div class="bar">
-            <div id="ageBar"></div>
+          <div class="factor-row">
+            <span>Zemin Sınıfı</span>
+            <span class="factor-weight">%20</span>
           </div>
+          <div class="bar"><div id="groundBar"></div></div>
         </div>
 
         <div class="factor">
-          <span>Kat Sayısı</span>
-          <div class="bar">
-            <div id="floorBar"></div>
+          <div class="factor-row">
+            <span>Bina Yaşı</span>
+            <span class="factor-weight">%15</span>
           </div>
+          <div class="bar"><div id="ageBar"></div></div>
+        </div>
+
+        <div class="factor">
+          <div class="factor-row">
+            <span>Kat Sayısı</span>
+            <span class="factor-weight">%8</span>
+          </div>
+          <div class="bar"><div id="floorBar"></div></div>
         </div>
       </div>
+
+      <!-- Actionable warnings -->
+      <div id="warningsContainer" class="warnings hidden"></div>
+
+      <!-- Data source attribution -->
+      <p id="dataSource" class="data-source hidden"></p>
 
       <button id="showOnPageBtn" class="secondary">
         Sayfada Göster
