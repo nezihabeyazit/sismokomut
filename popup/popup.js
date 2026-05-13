@@ -8,14 +8,17 @@ const contextWarningBox = document.getElementById("contextWarning");
 
 // ─── Text utilities ────────────────────────────────────────────────────────────
 function normalizeText(text) {
-  return String(text)
+  return String(text || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replaceAll("ı", "i")
     .replaceAll("ğ", "g")
     .replaceAll("ü", "u")
     .replaceAll("ş", "s")
     .replaceAll("ö", "o")
-    .replaceAll("ç", "c");
+    .replaceAll("ç", "c")
+    .trim();
 }
 
 // ─── Browser tab helpers ───────────────────────────────────────────────────────
@@ -53,7 +56,7 @@ function assertSupportedListingPage(listingInfo) {
 }
 
 function assertSupportedCity(listingInfo) {
-  listingInfo.isIzmir = !listingInfo.city || normalizeText(listingInfo.city) === "izmir";
+  listingInfo.isIzmir = normalizeText(listingInfo.city) === "izmir";
 }
 
 async function getListingInfoFromPage() {

@@ -257,6 +257,59 @@ function extractNeighborhoodFallback(pageText) {
   return { key: "unknown", label: "Tespit edilemedi", district: null, source: "none" };
 }
 
+const TURKEY_CITIES = [
+  "adana", "adiyaman", "afyonkarahisar", "afyon", "agri", "amasya", "ankara", "antalya", "artvin", "aydin", "balikesir", 
+  "bilecik", "bingol", "bitlis", "bolu", "burdur", "bursa", "canakkale", "cankiri", "corum", "denizli", 
+  "diyarbakir", "edirne", "elazig", "erzincan", "erzurum", "eskisehir", "gaziantep", "giresun", "gumushane", 
+  "hakkari", "hatay", "isparta", "mersin", "icel", "istanbul", "izmir", "kars", "kastamonu", "kayseri", "kirklareli", 
+  "kirsehir", "kocaeli", "izmit", "konya", "kutahya", "malatya", "manisa", "kahramanmaras", "maras", "mardin", "mugla", "mus", 
+  "nevsehir", "nigde", "ordu", "rize", "sakarya", "adapazari", "samsun", "siirt", "sinop", "sivas", "tekirdag", "tokat", 
+  "trabzon", "tunceli", "sanliurfa", "urfa", "usak", "van", "yozgat", "zonguldak", "aksaray", "bayburt", "karaman", 
+  "kirikkale", "batman", "sirnak", "bartin", "ardahan", "igdir", "yalova", "karabuk", "kilis", "osmaniye", "duzce"
+];
+
+function extractCityFallback(pageText) {
+  // First try JSON-LD
+  const scripts = document.querySelectorAll('script[type="application/ld+json"]');
+  for (const script of scripts) {
+    try {
+      const data = JSON.parse(script.textContent);
+      const address = data?.address || data?.offers?.seller?.address || data?.location?.address;
+      if (address) {
+        const text = normalizeText([address.addressLocality, address.addressRegion, address.streetAddress].filter(Boolean).join(" "));
+        const found = TURKEY_CITIES.find(c => text.includes(c));
+        if (found) return found.charAt(0).toUpperCase() + found.slice(1);
+      }
+    } catch (e) {}
+  }
+  
+  // Try Breadcrumbs/Selectors
+  const selectors = [
+    ".classifiedBreadcrumb a", ".classified-address", ".listing-location", ".address-info", 
+    ".listing-detail-address", "nav[aria-label*='breadcrumb'] a", ".breadcrumb a", 
+    '[itemtype*="BreadcrumbList"] [itemprop="name"]'
+  ];
+  for (const sel of selectors) {
+    const els = document.querySelectorAll(sel);
+    for (const el of els) {
+      const text = normalizeText(el.textContent || "");
+      const found = TURKEY_CITIES.find(c => text.includes(c));
+      if (found) return found.charAt(0).toUpperCase() + found.slice(1);
+    }
+  }
+
+  const norm = normalizeText(pageText);
+  // Scan for common cities first
+  const majorCities = ["istanbul", "ankara", "izmir", "bursa", "antalya", "adana", "konya"];
+  let found = majorCities.find(c => norm.includes(` ${c} `) || norm.includes(` ${c}-`) || norm.includes(`-${c} `) || norm.includes(`${c} `) || norm.includes(` ${c}`));
+  if (found) return found.charAt(0).toUpperCase() + found.slice(1);
+
+  found = TURKEY_CITIES.find(c => norm.includes(` ${c} `));
+  if (found) return found.charAt(0).toUpperCase() + found.slice(1);
+
+  return null;
+}
+
 function extractListingInfo() {
   const context = detectPageContext();
   if (context !== "listing") {
@@ -289,7 +342,7 @@ function extractListingInfo() {
     source: isSahibindenListingPage() ? "sahibinden-fallback" : "general-extraction",
     pageTitle: document.title,
     url: window.location.href,
-    city: normalizeText(pageText).includes("izmir") ? "İzmir" : null,
+    city: extractCityFallback(pageText),
     district: loc.district,
     neighborhood: loc.key,
     neighborhoodLabel: loc.label,
@@ -311,9 +364,56 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
 
   if (message.type === "SHOW_RISK_BADGE") {
-    // We can keep the existing badge creation logic or adopt neziha's.
-    // For now, let's keep it simple as the user focused on parsing.
-    console.log("SHOW_RISK_BADGE not implemented in this simplified script yet, use popup.");
+    const data = message.payload;
+    if (!data) {
+      sendResponse({ success: false });
+      return true;
+    }
+
+    const existing = document.getElementById("sismokonut-badge");
+    if (existing) existing.remove();
+
+    const badge = document.createElement("div");
+    badge.id = "sismokonut-badge";
+    badge.style.cssText = `
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 2147483647;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 10px 25px -5px rgba(0,0,0,0.2), 0 8px 10px -6px rgba(0,0,0,0.1);
+      width: 320px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      overflow: hidden;
+      border: 1px solid #e5e7eb;
+    `;
+
+    badge.innerHTML = `
+      <div style="background-color: ${data.color}; color: white; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center;">
+        <span style="font-weight: 600; font-size: 15px; letter-spacing: 0.5px;">${data.level} (${data.finalScore})</span>
+        <button id="sk-badge-close" style="background: transparent; border: none; color: white; font-size: 24px; cursor: pointer; line-height: 1; padding: 0; margin: 0; display: flex; align-items: center; justify-content: center;">&times;</button>
+      </div>
+      <div style="padding: 16px; font-size: 14px; color: #374151;">
+        <p style="margin: 0 0 8px 0; font-weight: 600;">${data.neighborhoodLabel || data.neighborhood}</p>
+        <p style="margin: 0 0 12px 0; font-size: 13px; color: #4b5563; line-height: 1.4;">${data.description}</p>
+        ${data.warnings && data.warnings.length > 0 ? `
+          <div style="background: #fef2f2; border-left: 4px solid #ef4444; padding: 10px; font-size: 12px; color: #991b1b; border-radius: 0 4px 4px 0;">
+            <strong style="display:block; margin-bottom: 4px;">Dikkat Çekenler:</strong>
+            <ul style="margin: 0; padding-left: 16px;">
+              ${data.warnings.map(w => `<li style="margin-bottom: 2px;">${w}</li>`).join("")}
+            </ul>
+          </div>
+        ` : ''}
+      </div>
+    `;
+
+    document.body.appendChild(badge);
+
+    document.getElementById("sk-badge-close").addEventListener("click", () => {
+      badge.remove();
+    });
+
     sendResponse({ success: true });
   }
   return true;
